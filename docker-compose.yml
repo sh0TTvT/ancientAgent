@@ -1,0 +1,87 @@
+# 基于大模型的历史遗迹信息交互平台 - Docker Compose配置
+
+services:
+  # MySQL数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: heritage_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: heritage_platform
+      MYSQL_USER: heritage_user
+      MYSQL_PASSWORD: heritage_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - heritage_network
+
+  # Elasticsearch搜索引擎服务
+  elasticsearch:
+    image: elasticsearch:8.8.0
+    container_name: heritage_elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - heritage_network
+
+  # FastAPI后端服务
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: heritage_backend
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=123456
+      - MYSQL_DATABASE=heritage_platform
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - RAGFLOW_BASE_URL=http://host.docker.internal:80
+      - RAGFLOW_API_KEY=ragflow-VkZjlhYWRhNWQyYTExZjBhNzI5MDZmNj
+      - RAGFLOW_KNOWLEDGE_BASE_ID=de5ce5d85c6211f0b83072b6ef9077e6
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mysql
+      - elasticsearch
+    volumes:
+      - ./backend:/app
+    networks:
+      - heritage_network
+
+  # React前端服务
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: heritage_frontend
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000/api
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - heritage_network
+
+volumes:
+  mysql_data:
+  elasticsearch_data:
+
+networks:
+  heritage_network:
+    driver: bridge 
