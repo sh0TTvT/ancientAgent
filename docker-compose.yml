@@ -48,7 +48,7 @@ services:
       - MYSQL_DATABASE=heritage_platform
       - ELASTICSEARCH_URL=http://elasticsearch:9200
       - RAGFLOW_BASE_URL=http://host.docker.internal:80
-      - RAGFLOW_API_KEY=ragflow-VkZjlhYWRhNWQyYTExZjBhNzI5MDZmNj
+      - RAGFLOW_API_KEY=${RAGFLOW_API_KEY:-}
       - RAGFLOW_KNOWLEDGE_BASE_ID=de5ce5d85c6211f0b83072b6ef9077e6
     ports:
       - "8000:8000"
